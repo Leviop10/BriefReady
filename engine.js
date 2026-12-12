@@ -177,8 +177,14 @@
 
   /* A mention the client explicitly ruled out ("no online payment",
      "not a website, just a logo") must never become Confirmed.
-     Look back within the same clause for a negation just before the match. */
-  function isNegated(text, idx) {
+     Look back within the same clause for a negation just before the match,
+     and just after it for Hinglish/English post-negation
+     ("online payment nahi chahiye", "website nahi, logo chahiye",
+     "online payment not needed"). */
+  function isNegated(text, idx, matchLen) {
+    var after = text.substring(idx + (matchLen || 0), idx + (matchLen || 0) + 30);
+    if (/^\s*(nahi|nahin|mat)\b/i.test(after) ||
+        /^\s+(is\s+)?not\s+(needed|required|wanted)\b/i.test(after)) return true;
     var before = text.substring(Math.max(0, idx - 45), idx);
     var cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf(', '),
       before.lastIndexOf('; '), before.lastIndexOf('! '), before.lastIndexOf('? '));
@@ -193,7 +199,7 @@
 
   function firstPositive(hits, text) {
     for (var i = 0; i < hits.length; i++) {
-      if (!isNegated(text, hits[i].index)) return hits[i];
+      if (!isNegated(text, hits[i].index, hits[i].match.length)) return hits[i];
     }
     return null;
   }

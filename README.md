@@ -85,7 +85,7 @@ Files: `index.html` (page), `styles.css` (design + print view), `engine.js` (ana
 node test.mjs
 ```
 
-49 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
+52 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
 `modern`/`simple`/`premium`/`quickly` Unclear; pages/deadline/content/budget/done Missing;
 **zero invented facts** — the brief contains no page count, date or amount that was not
 stated), a detailed request (settles 10/10), a logo request, an app request, lexicon size

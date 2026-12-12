@@ -90,6 +90,11 @@ check('"not a website" is not Confirmed', !notSite.confirmed.some(x => x.label =
 check('logo still Confirmed', notSite.confirmed.some(x => x.label === 'Logo'));
 const butCase = BR.analyse('Need a website with no online payment but a gallery and menu.');
 check('feature after "but" still Confirmed', butCase.confirmed.some(x => /gallery/i.test(x.label)));
+const hinglish = BR.analyse('Website chahiye, online payment nahi chahiye, menu hona chahiye.');
+check('"online payment nahi chahiye" is not Confirmed', !hinglish.confirmed.some(x => /payment/i.test(x.label)));
+check('"menu hona chahiye" still Confirmed', hinglish.confirmed.some(x => /menu/i.test(x.label)));
+const hinglishSite = BR.analyse('Website nahi, sirf logo chahiye, jaldi.');
+check('"website nahi" is not Confirmed, logo is', !hinglishSite.confirmed.some(x => x.label === 'Website') && hinglishSite.confirmed.some(x => x.label === 'Logo'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
