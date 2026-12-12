@@ -175,6 +175,29 @@
 
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  /* A mention the client explicitly ruled out ("no online payment",
+     "not a website, just a logo") must never become Confirmed.
+     Look back within the same clause for a negation just before the match. */
+  function isNegated(text, idx) {
+    var before = text.substring(Math.max(0, idx - 45), idx);
+    var cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf(', '),
+      before.lastIndexOf('; '), before.lastIndexOf('! '), before.lastIndexOf('? '));
+    if (cut !== -1) before = before.substring(cut + 2);
+    var but = before.toLowerCase().lastIndexOf(' but ');
+    if (but !== -1) before = before.substring(but + 5);
+    if (/\bnot only\b/i.test(before)) return false;
+    return /\b(no|not|without|never|nahi|nahin)\b[^,;.!?]*$/i.test(before) ||
+      /\b(don'?t|do not|doesn'?t)\s+(need|want|require)\b[^,;.!?]*$/i.test(before) ||
+      /\b(exclude|excluding|skip)\b[^,;.!?]*$/i.test(before);
+  }
+
+  function firstPositive(hits, text) {
+    for (var i = 0; i < hits.length; i++) {
+      if (!isNegated(text, hits[i].index)) return hits[i];
+    }
+    return null;
+  }
+
   function analyse(rawText) {
     var text = (rawText || '').replace(/\s+/g, ' ').trim();
     var confirmed = [], unclear = [], vague = [];
@@ -195,16 +218,16 @@
 
     /* --- Deliverables --- */
     DELIVERABLES.forEach(function (pair) {
-      var hits = findAll(pair[0], text);
-      if (hits.length) addConfirmed('Deliverable', pair[1], clauseAt(text, hits[0].index), 'deliverable');
+      var hit = firstPositive(findAll(pair[0], text), text);
+      if (hit) addConfirmed('Deliverable', pair[1], clauseAt(text, hit.index), 'deliverable');
     });
 
     /* --- Features --- */
     var featureLabels = [];
     FEATURES.forEach(function (pair) {
-      var hits = findAll(pair[0], text);
-      if (hits.length) {
-        addConfirmed('Feature', pair[1], clauseAt(text, hits[0].index), 'features');
+      var hit = firstPositive(findAll(pair[0], text), text);
+      if (hit) {
+        addConfirmed('Feature', pair[1], clauseAt(text, hit.index), 'features');
         featureLabels.push(pair[1]);
       }
     });
@@ -223,8 +246,8 @@
 
     /* --- Platform / technology / hosting --- */
     PLATFORMS.forEach(function (re) {
-      var hits = findAll(re, text);
-      if (hits.length) addConfirmed('Platform', hits[0].match, clauseAt(text, hits[0].index), 'platform');
+      var hit = firstPositive(findAll(re, text), text);
+      if (hit) addConfirmed('Platform', hit.match, clauseAt(text, hit.index), 'platform');
     });
 
     /* --- Content responsibility --- */

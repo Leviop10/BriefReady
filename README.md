@@ -85,8 +85,9 @@ Files: `index.html` (page), `styles.css` (design + print view), `engine.js` (ana
 node test.mjs
 ```
 
-44 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
+49 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
 `modern`/`simple`/`premium`/`quickly` Unclear; pages/deadline/content/budget/done Missing;
 **zero invented facts** — the brief contains no page count, date or amount that was not
 stated), a detailed request (settles 10/10), a logo request, an app request, lexicon size
-(≥40 terms), the 10-point checklist, empty input and determinism.
+(≥40 terms), the 10-point checklist, empty input, determinism, and negations
+("no online payment" / "not a website" never become Confirmed).

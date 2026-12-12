@@ -80,5 +80,16 @@ const empty = BR.analyse('');
 check('empty input does not crash and settles 0', empty.completeness.settled === 0);
 check('deterministic: same input, same output', JSON.stringify(BR.analyse(BR.EXAMPLE)) === JSON.stringify(bakery));
 
+/* ---------- 6. Negations must never become Confirmed ---------- */
+console.log('\n[6] Negations');
+const neg = BR.analyse('I need a simple website for my cafe. No online ordering and no online payment. Just menu and contact page, need it quickly.');
+check('"no online payment" is not Confirmed', !neg.confirmed.some(x => /payment/i.test(x.label)));
+check('menu still Confirmed after a negation', neg.confirmed.some(x => /menu/i.test(x.label)));
+const notSite = BR.analyse('Not a website, just a logo please. Premium look, ASAP.');
+check('"not a website" is not Confirmed', !notSite.confirmed.some(x => x.label === 'Website'));
+check('logo still Confirmed', notSite.confirmed.some(x => x.label === 'Logo'));
+const butCase = BR.analyse('Need a website with no online payment but a gallery and menu.');
+check('feature after "but" still Confirmed', butCase.confirmed.some(x => /gallery/i.test(x.label)));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
