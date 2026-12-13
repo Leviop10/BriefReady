@@ -1,7 +1,13 @@
-# BriefReady — Round 2 (The Build)
+# BriefReady — Round 3 (Final Product Improvement)
 
-**Team Akatsuki · TryHackingMe / We Code Hackathon · Round 2 submission**
-Krushna — Product Lead, Research, Frontend, Documentation
+**Team Akatsuki · TryHackingMe / We Code Hackathon**
+Lead: Hermes · with Krushna — Product Lead, Research, Frontend, Documentation
+
+Round 1 was the plan, Round 2 the working app. Round 3 delivers the three
+improvements promised in Round 2, on the same live link:
+**(1) Hinglish/Hindi support** and **(2) smarter extraction**
+(chat threads, contradictions) are in; **(3) client-ready sharing /
+answer-back** is the next step.
 
 ## What it is
 
@@ -40,7 +46,9 @@ Files: `index.html` (page), `styles.css` (design + print view), `engine.js` (ana
 | F1 Paste input + original shown alongside | Left column: input card + original request panel, always visible |
 | F2 Extraction (deliverables, features, constraints, dates, responsibilities) | `engine.js` extractors, every item cites its source phrase |
 | F3 Confirmed / Unclear / Missing with citations | Three labelled lists; Confirmed & Unclear always carry the quote |
-| F4 Vague-term flagging | 48-term lexicon, each mapped to the decision it leaves open; terms highlighted in the original text |
+| F4 Vague-term flagging | 70-term English + Hinglish lexicon (`simple sa`, `premium type ka`, `bada sa`, `achha wala`, `mehenga nahi`, `jaldi`…), each mapped to the decision it leaves open; terms highlighted in the original text |
+| F12 Hinglish / Hindi support (Round 3) | Hinglish money (`20 hazar` = ₹20,000, `1.5 lakh` = ₹1,50,000, `30k tak` = up to ₹30,000; `20 hazar ke aas paas` stays approximate ~₹20,000 and Unclear, never an exact figure), Hinglish deadlines (`kal tak`, `2-3 din me`, `agle hafte tak` — `jaldi` alone is still not a date), Hinglish features (`online order hona chahiye`), both platforms (`Android aur iPhone dono pe`), business name (`shop ka naam Sharma Stores`) |
+| F13 Chat threads + contradictions (Round 3) | A pasted chat thread is read end to end, so answers in later messages count (`30k tak chalega, deadline next Friday`); if a request is later ruled out (`website chahiye… website nahi sirf Instagram page chahiye`), the latest instruction wins and the change is flagged Unclear |
 | F5 Editable brief, confirmed-only, "To be confirmed" | Brief fields are editable inputs generated only from confirmed evidence |
 | F6 Deliverables checklist | Tickable, editable, add-your-own items; maps 1-to-1 to confirmed deliverables/features |
 | F7 Prioritised questions, max 7 | Ordered deadline → quantity → features → content → brand → platform → budget |
@@ -85,9 +93,13 @@ Files: `index.html` (page), `styles.css` (design + print view), `engine.js` (ana
 node test.mjs
 ```
 
-52 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
+88 assertions covering: the §4.3 bakery worked example (website/menu/ordering Confirmed;
 `modern`/`simple`/`premium`/`quickly` Unclear; pages/deadline/content/budget/done Missing;
 **zero invented facts** — the brief contains no page count, date or amount that was not
-stated), a detailed request (settles 10/10), a logo request, an app request, lexicon size
-(≥40 terms), the 10-point checklist, empty input, determinism, and negations
-("no online payment" / "not a website" never become Confirmed).
+stated), a detailed request (settles 10/10), a logo request, an app request, lexicon size,
+the 10-point checklist, empty input, determinism, negations
+("no online payment" / "not a website" never become Confirmed), Hinglish support
+(approximate `20 hazar ke aas paas` never confirmed as exact, `kal tak` / `2-3 din me`
+deadlines, `online order hona chahiye`, Android + iPhone both confirmed,
+`shop ka naam Sharma Stores`), and chat-thread / contradiction handling
+(latest instruction wins, change flagged).

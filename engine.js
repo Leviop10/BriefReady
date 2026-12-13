@@ -11,9 +11,30 @@
 
   var TBC = 'To be confirmed';
 
-  /* ---------------- Vague-term lexicon (48 terms) ----------------
-   * Each term maps to the decision it leaves open. */
+  /* ---------------- Vague-term lexicon ----------------
+   * Each term maps to the decision it leaves open. Hinglish phrases come
+   * first so a longer phrase ("simple sa") claims its span before the
+   * single word inside it ("simple") can double-count. */
   var VAGUE = [
+    ['simple sa', 'Hinglish scope hint with no page/feature list — what "simple" includes is still undecided'],
+    ['premium type ka', 'Hinglish style hint with no reference or budget signal — the look is still undecided'],
+    ['premium type', 'Style hint with no reference or budget signal — the look is still undecided'],
+    ['bada sa', 'Hinglish size hint with no dimensions — the actual size is still undecided'],
+    ['badi si', 'Hinglish size hint with no dimensions — the actual size is still undecided'],
+    ['achha wala', 'Hinglish quality hint with no reference or example — what counts as "achha" is still undecided'],
+    ['accha wala', 'Hinglish quality hint with no reference or example — what counts as "accha" is still undecided'],
+    ['achhi wali', 'Hinglish quality hint with no reference or example — what counts as "achhi" is still undecided'],
+    ['kuch achha', 'Hinglish quality hint with no reference or example — what counts as "achha" is still undecided'],
+    ['mehenga nahi', 'Hinglish price hint with no amount — the actual budget ceiling is still undecided'],
+    ['sasta sa', 'Hinglish price hint with no amount — the actual budget is still undecided'],
+    ['sasta wala', 'Hinglish price hint with no amount — the actual budget is still undecided'],
+    ['jald se jald', 'Urgency with no date — the actual deadline is still undecided'],
+    ['jaldi se', 'Urgency with no date — the actual deadline is still undecided'],
+    ['sundar sa', 'Hinglish style hint with no reference or example — the look is still undecided'],
+    ['badhiya', 'Hinglish quality claim with no measure or reference — still undecided'],
+    ['zabardast', 'Hinglish quality claim with no measure or reference — still undecided'],
+    ['lagbhag', 'An approximate quantity/amount — the exact figure is still undecided'],
+    ['type ka', 'A style hint ("... type ka") with no reference example — the look is still undecided'],
     ['asap', 'Urgency with no date — the actual deadline is still undecided'],
     ['as soon as possible', 'Urgency with no date — the actual deadline is still undecided'],
     ['quickly', 'Speed with no date — how fast, exactly, is still undecided'],
@@ -72,9 +93,10 @@
     [/e-?commerce (store|website|site)/i, 'E-commerce website'],
     [/online store/i, 'Online store'],
     [/landing page/i, 'Landing page'],
+    [/instagram (page|profile|account)/i, 'Instagram page'],
     [/web ?site/i, 'Website'],
     [/web ?app(lication)?/i, 'Web application'],
-    [/(mobile |android |ios |phone )?app\b/i, 'Mobile app'],
+    [/(mobile |android |ios |iphone |phone )?app\b/i, 'Mobile app'],
     [/logo/i, 'Logo'],
     [/brand identity/i, 'Brand identity'],
     [/dashboard/i, 'Dashboard'],
@@ -82,49 +104,91 @@
     [/blog/i, 'Blog'],
     [/brochure/i, 'Brochure'],
     [/poster/i, 'Poster'],
+    [/visiting card|business card/i, 'Visiting card'],
+    [/banner/i, 'Banner'],
+    [/flyer|pamphlet/i, 'Flyer / pamphlet'],
     [/presentation|pitch deck/i, 'Presentation'],
     [/video/i, 'Video'],
     [/social media posts?/i, 'Social media posts']
   ];
 
   /* ---------------- Features ---------------- */
+  /* Feature patterns end at the noun where possible, so Hinglish
+   * post-negation ("online order nahi chahiye") is still detected. */
   var FEATURES = [
-    [/customers should be able to order|order(ing)? online|place orders?|customers can order/i, 'Online ordering'],
-    [/appointment booking|book(ing)? (an? )?appointments?/i, 'Appointment booking'],
-    [/online booking|booking system/i, 'Online booking'],
-    [/pay(ment)? (online|gateway)|pay online|online payment/i, 'Online payment'],
+    [/customers should be able to order|order(ing)? online|online order|place orders?|customers can order|order kar(na| sake|sakte|sakta|sakti)?\b|order ho sake/i, 'Online ordering'],
+    [/whatsapp (pe|par|se) order|whatsapp order|whatsapp button|whatsapp chat/i, 'WhatsApp ordering / contact'],
+    [/home delivery|ghar tak delivery|\bdelivery\b(?=\s+(hona|karna|bhi|chahiye))/i, 'Home delivery'],
+    [/appointment booking|book(ing)? (an? )?appointments?|appointment book/i, 'Appointment booking'],
+    [/online booking|booking system|booking (hona|karna|ho sake)|book kar(na| sake|sakte)?\b/i, 'Online booking'],
+    [/pay(ment)? (online|gateway)|pay online|online payment|payment (bhi )?online|upi payment|online pay|payment kar sake/i, 'Online payment'],
     [/shopping cart|cart and checkout|checkout/i, 'Cart and checkout'],
-    [/contact form/i, 'Contact form'],
-    [/log ?in|sign ?up|user accounts?|registration/i, 'User login / accounts'],
-    [/search (bar|function|feature)|site search/i, 'Search'],
+    [/contact form|enquiry form|inquiry form|form bhar sake/i, 'Contact form'],
+    [/log ?in|sign ?up|user accounts?|registration|login hona|account bana(na| sake|sakte)?\b/i, 'User login / accounts'],
+    [/search (bar|function|feature|hona|kar sake)|site search|dhundh sake/i, 'Search'],
     [/gallery/i, 'Gallery'],
     [/menu/i, 'Menu display'],
+    [/price list|rate list/i, 'Price list'],
     [/blog/i, 'Blog'],
     [/live chat|chat support/i, 'Live chat'],
-    [/notifications?/i, 'Notifications'],
-    [/google map|map(s)? (on|integration)|location map/i, 'Map display'],
-    [/delivery tracking|track (their )?orders?/i, 'Order tracking'],
+    [/call button|call kar sake/i, 'Call / phone contact'],
+    [/notifications?|notification (aana|bhejna|aaye)/i, 'Notifications'],
+    [/google map|map(s)? (on|integration|dikhana)|location map|location dikhana/i, 'Map display'],
+    [/delivery tracking|track (their )?orders?|order track kar sake/i, 'Order tracking'],
     [/admin panel/i, 'Admin panel']
   ];
 
-  var PLATFORMS = [/wordpress/i, /shopify/i, /webflow/i, /wix/i, /react/i, /android/i, /\bios\b/i, /flutter/i, /hosting/i, /domain/i, /figma/i, /canva/i];
+  /* Canonical platform labels: "Android aur iPhone dono pe" must confirm
+   * BOTH Android and iOS, not just the first one mentioned. */
+  var PLATFORMS = [
+    [/wordpress/i, 'WordPress'], [/shopify/i, 'Shopify'], [/webflow/i, 'Webflow'],
+    [/wix/i, 'Wix'], [/react/i, 'React'], [/android/i, 'Android'],
+    [/\bios\b|iphone/i, 'iOS (iPhone)'], [/flutter/i, 'Flutter'],
+    [/hosting/i, 'Hosting'], [/domain/i, 'Domain'], [/figma/i, 'Figma'], [/canva/i, 'Canva']
+  ];
 
   var MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec';
+  var WEEKDAYS = 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday';
   var DATE_RE = new RegExp(
     '(\\b\\d{1,2}(st|nd|rd|th)?\\s+(' + MONTHS + ')(\\s+\\d{4})?\\b' +
     '|\\b(' + MONTHS + ')\\s+\\d{1,2}(st|nd|rd|th)?(,?\\s+\\d{4})?\\b' +
     '|\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b' +
-    '|\\bby (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b' +
+    '|\\b(by|next|this) (' + WEEKDAYS + ')\\b' +
+    '|\\b(' + WEEKDAYS + ') tak\\b' +
     '|\\bwithin \\d+ (days?|weeks?|months?)\\b' +
     '|\\bin \\d+ (days?|weeks?|months?)\\b)', 'i');
 
-  var MONEY_RE = /(₹\s?[\d,]+|\bRs\.?\s?[\d,]+|\bINR\s?[\d,]+|\$\s?[\d,]+|\b[\d,]+\s?(rupees|dollars)\b|\bbudget (of|is|:)?\s?[₹\w]*\s?[\d,]+)/i;
-  var QUANTITY_RE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*[- ]?\s*(pages?|screens?|logos?|posts?|designs?|revisions?|sections?|products?|images?|banners?)\b/i;
+  /* Hinglish relative deadlines. A relative phrase is kept as stated
+   * (with a gloss) — it is never converted into an invented calendar date.
+   * Urgency words alone ("jaldi") are NOT deadlines and stay Unclear. */
+  var HINDI_NUM_WORDS = 'ek|do|teen|chaar|char|paanch|panch|chhe|chhah|saat|aath|nau|das';
+  var HINGLISH_DEADLINES = [
+    [new RegExp('\\b(aaj|kal|parso|parson)(\\s+(subah|shaam|raat))?\\s+tak\\b', 'i'), null],
+    [new RegExp('\\b(kal|parso)\\s+(chahiye|ready)\\b', 'i'), null],
+    [new RegExp('\\b(\\d+|' + HINDI_NUM_WORDS + ')\\s*[-–]\\s*(\\d+|' + HINDI_NUM_WORDS + ')\\s*(din|hafte|hafta|mahine|mahina|days?|weeks?|months?)\\s+(me|mein|ke andar|tak)\\b', 'i'), 'duration'],
+    [new RegExp('\\b(\\d+|' + HINDI_NUM_WORDS + ')\\s*(din|hafte|hafta|mahine|mahina)\\s+(me|mein|ke andar)\\b', 'i'), 'duration'],
+    [/\b(agle|agla|agli)\s+(hafte|hafta|mahine|mahina|weekend|somvaar|somwar|mangalvaar|mangalwar|budhvaar|budhwar|guruvaar|guruvar|shukravaar|shukravar|shanivaar|shaniwar|ravivaar|raviwar)(\s+tak)?\b/i, null],
+    [/\b(is|isi)\s+(hafte|mahine)\s+(tak|me|mein)\b/i, null],
+    [/\b(somvaar|somwar|mangalvaar|mangalwar|budhvaar|budhwar|guruvaar|guruvar|shukravaar|shukravar|shanivaar|shaniwar|ravivaar|raviwar)\s+tak\b/i, null],
+    [/\b\d{1,2}\s*(tarikh|tareekh|tarik)\s+(tak|ko)\b/i, null],
+    [/\b(mahine|month)\s+ke\s+end\s+tak\b|\bend of (the )?month\b|\bweekend tak\b/i, null]
+  ];
+
+  var QUANTITY_RE = new RegExp(
+    '\\b(\\d+\\s*[-–]\\s*\\d+|\\d+|one|two|three|four|five|six|seven|eight|nine|ten|' + HINDI_NUM_WORDS + ')' +
+    '\\s*[- ]?\\s*(pages?|screens?|logos?|posts?|designs?|revision rounds?|revisions?|sections?|products?|images?|photos?|banners?|items?|concepts?|options?)\\b', 'i');
   var CONTENT_RE = /\b(we|i|our team|the client)\s+(will\s+)?(provide|supply|send|give|share)\b[^.]*\b(text|content|photos?|images?|logo|menu|data|details|write-?ups?|copy)\b/i;
   var CONTENT_RE2 = /\bcontent\s+(will be|is)\s+(provided|given|sent)\b/i;
-  var APPROVER_RE = /\b(will approve|i approve|approv(e|al|er)|sign[- ]?off|final say|will review and confirm|point of contact)\b/i;
-  var DONE_RE = /\b(done means|definition of done|acceptance criteria|hand ?over|handover|after launch support|support for \d|revisions? (included|and)|sign[- ]?off on)\b/i;
+  /* Hinglish content responsibility, both word orders:
+     "hum photo bhej denge" and "photo aur text hum bhej denge". */
+  var CONTENT_RE3 = /\b(hum|main|mai)\b[^.,;]{0,40}\b(bhej|de|dunga|dungi|denge|share kar|provide kar)\b[^.,;]{0,40}\b(photo|photos|text|content|logo|menu|details|data|images?)\b/i;
+  var CONTENT_RE4 = /\b(photo|photos|text|content|logo|menu|details|data|images?)\b[^.,;]{0,30}\b(hum|main|mai)\b[^.,;]{0,25}\b(bhej|de|denge|dunga|dungi)\b/i;
+  var CONTENT_RE5 = /\bcontent\b[^.,;]{0,25}\b(aapko|aap|tumko|tum|you)\b[^.,;]{0,25}\b(banana|likhna|banana hai|likhna hai|write|create)\b/i;
+  var APPROVER_RE = /\b(will approve|i approve|approv(e|al|er)|sign[- ]?off|final say|will review and confirm|point of contact|main approve karunga|main approve karungi|approval main dunga|approval main dungi|mere se confirm|mujhse confirm|final decision mera|main final karunga|main final karungi)\b/i;
+  var DONE_RE = /\b(done means|definition of done|acceptance criteria|hand ?over|handover|after launch support|support for \d|revisions? (included|and|milenge)|sign[- ]?off on|revision included hai|launch ke baad support|support milega)\b/i;
   var BRAND_RE = /\b(brand (colours?|colors?|guidelines?)|our (colours?|colors?) (are|is)|logo|font|reference (site|design|logo)|style guide)\b/i;
+  /* "shop ka naam Sharma Stores" — the stated business name settles Brand. */
+  var BUSINESS_NAME_RE = /\b(?:shop|dukan|brand|business|company|cafe|restaurant|salon|store)\s+ka\s+naam\s+(?:hai\s+)?([A-Z][A-Za-z&']+(?:\s+[A-Z][A-Za-z&']+){0,3})/;
 
   /* ---------------- 10-point checklist (§4.2) ---------------- */
   var CHECKLIST = [
@@ -192,6 +256,9 @@
     var but = before.toLowerCase().lastIndexOf(' but ');
     if (but !== -1) before = before.substring(but + 5);
     if (/\bnot only\b/i.test(before)) return false;
+    /* Replacement after a ruling-out is positive, not negated:
+       "website nahi sirf Instagram page chahiye" confirms Instagram. */
+    if (/\b(sirf|only|just)\s+(a\s+|an\s+|the\s+)?$/i.test(before)) return false;
     return /\b(no|not|without|never|nahi|nahin)\b[^,;.!?]*$/i.test(before) ||
       /\b(don'?t|do not|doesn'?t)\s+(need|want|require)\b[^,;.!?]*$/i.test(before) ||
       /\b(exclude|excluding|skip)\b[^,;.!?]*$/i.test(before);
@@ -202,6 +269,146 @@
       if (!isNegated(text, hits[i].index, hits[i].match.length)) return hits[i];
     }
     return null;
+  }
+
+  /* Latest instruction wins: if a deliverable/feature/platform is asked
+   * for and later explicitly ruled out ("website chahiye, phir bola
+   * website nahi sirf Instagram page chahiye"), the later ruling-out
+   * wins and the change is flagged. A ruling-out followed by a later
+   * positive mention confirms the later mention. */
+  function resolveMentions(hits, text) {
+    var positives = [], negatives = [];
+    hits.forEach(function (h) {
+      if (isNegated(text, h.index, h.match.length)) negatives.push(h);
+      else positives.push(h);
+    });
+    if (!positives.length) return { hit: null, contradiction: null };
+    var lastPos = positives[positives.length - 1];
+    var lastNeg = negatives.length ? negatives[negatives.length - 1] : null;
+    if (lastNeg && lastNeg.index > lastPos.index) {
+      return { hit: null, contradiction: lastNeg };
+    }
+    return { hit: lastPos, contradiction: null };
+  }
+
+  /* ---------------- Money (English + Hinglish) ----------------
+   * "20 hazar" = ₹20,000 · "1.5 lakh" = ₹1,50,000 · "30k tak" = up to
+   * ₹30,000 · "20 hazar ke aas paas" = approximate ~₹20,000 (flagged
+   * Unclear, never confirmed as an exact figure). A bare number with no
+   * unit, currency or budget context is never read as money. */
+  var HINDI_NUM = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, pandrah: 15, bees: 20, pachis: 25, pachees: 25, tees: 30, chalis: 40, pachas: 50, pachaas: 50 };
+  var MONEY_UNIT = { k: 1000, hazar: 1000, hazaar: 1000, thousand: 1000, lakh: 100000, lac: 100000, crore: 10000000 };
+  var AMOUNT_WORDS = 'ek|do|teen|chaar|char|paanch|panch|chhe|chhah|saat|aath|nau|das|gyarah|barah|pandrah|bees|pachees|pachis|tees|chalis|pachaas|pachas';
+
+  function parseAmount(s) {
+    s = String(s).toLowerCase().replace(/,/g, '');
+    if (HINDI_NUM.hasOwnProperty(s)) return HINDI_NUM[s];
+    var n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+  function formatMoney(n, symbol) {
+    var rounded = Math.round(n);
+    return symbol + rounded.toLocaleString(symbol === '$' ? 'en-US' : 'en-IN');
+  }
+
+  function moneyCandidates(text) {
+    var out = [], claimed = [];
+    function overlaps(start, end) {
+      return claimed.some(function (c) { return start < c[1] && end > c[0]; });
+    }
+    function contextOf(start, end) {
+      var before = text.substring(Math.max(0, start - 35), start);
+      var after = text.substring(end, end + 35);
+      return {
+        approximate: /\b(approx|approximately|around|about|roughly|lagbhag|takreeban)\b[^.,;]*$/i.test(before) ||
+          /~\s*$/.test(before) ||
+          /^\s*(ke\s+)?(aas[-\s]?paas|kareeb|qareeb|approx)\b/i.test(after),
+        cap: /\b(up to|max|maximum|zyada se zyada)\b[^.,;]*$/i.test(before) ||
+          /^\s*(tak|se zyada nahi|se upar nahi|ke andar|ke under|max|maximum)\b/i.test(after),
+        floor: /\b(at least|kam se kam|minimum)\b[^.,;]*$/i.test(before) ||
+          /^\s*(se kam nahi|minimum)\b/i.test(after),
+        budgetContext: /\b(budget|price|cost|charge|fees?|rate|quote)\s*(is|hai|:|of|around|approx|lagbhag)?\s*$/i.test(before),
+        advance: /\b(advance|token|booking amount)\s*(me|mein|is|hai|:)?\s*$/i.test(before),
+        afterPhrase: after
+      };
+    }
+    function push(start, end, low, high, symbol, ctx) {
+      var label;
+      if (high !== null && high !== low) label = formatMoney(low, symbol) + '–' + formatMoney(high, symbol);
+      else if (ctx.approximate) label = '~' + formatMoney(low, symbol) + ' (approximate)';
+      else if (ctx.cap) label = 'Up to ' + formatMoney(low, symbol);
+      else if (ctx.floor) label = 'At least ' + formatMoney(low, symbol);
+      else label = formatMoney(low, symbol);
+      out.push({
+        index: start, end: end, match: text.substring(start, end),
+        low: low, high: high, label: label,
+        approximate: ctx.approximate, advance: ctx.advance
+      });
+      claimed.push([start, end]);
+    }
+
+    /* Ranges first: "20-25 hazar", "20 hazar se 25 hazar", "₹20,000-25,000" */
+    var rangeRe = new RegExp(
+      '(₹|Rs\\.?|INR|\\$)?\\s*(\\d[\\d,]*(?:\\.\\d+)?|' + AMOUNT_WORDS + ')\\s*(hazar|hazaar|thousand|lakh|lac|crore|k)?' +
+      '\\s*(?:[-–]|\\bto\\b|\\bse\\b)\\s*(₹|Rs\\.?|INR|\\$)?\\s*(\\d[\\d,]*(?:\\.\\d+)?|' + AMOUNT_WORDS + ')\\s*(hazar|hazaar|thousand|lakh|lac|crore|k)?\\b', 'gi');
+    var m;
+    while ((m = rangeRe.exec(text)) !== null) {
+      var start = m.index, end = m.index + m[0].length;
+      var unit1 = m[3] ? MONEY_UNIT[m[3].toLowerCase()] : null;
+      var unit2 = m[6] ? MONEY_UNIT[m[6].toLowerCase()] : null;
+      var ctx = contextOf(start, end);
+      var hasMoneySignal = m[1] || m[4] || unit1 || unit2 || ctx.budgetContext;
+      var a = parseAmount(m[2]), b = parseAmount(m[5]);
+      if (!hasMoneySignal || a === null || b === null) continue;
+      /* "20-25 hazar": the trailing unit applies to both ends. */
+      var low = a * (unit1 || unit2 || 1);
+      var high = b * (unit2 || unit1 || 1);
+      if (high <= low) continue;
+      push(start, end, low, high, m[1] === '$' || m[4] === '$' ? '$' : '₹', ctx);
+    }
+
+    /* Single amounts */
+    var singleRe = new RegExp(
+      '(₹|Rs\\.?|INR|\\$)?\\s*(\\d[\\d,]*(?:\\.\\d+)?|' + AMOUNT_WORDS + ')\\s*(hazar|hazaar|thousand|lakh|lac|crore|k)?\\b\\s*(rupees|rupaye|dollars)?', 'gi');
+    while ((m = singleRe.exec(text)) !== null) {
+      var s2 = m.index, e2 = m.index + m[0].length;
+      if (overlaps(s2, e2)) continue;
+      var unit = m[3] ? MONEY_UNIT[m[3].toLowerCase()] : null;
+      var ctx2 = contextOf(s2, e2);
+      var hasSignal = m[1] || unit || m[4] || ctx2.budgetContext ||
+        /^\s*(tak chalega|ke aas[-\s]?paas|me ho jayega|me kar do|me ban jayega)\b/i.test(ctx2.afterPhrase);
+      if (!hasSignal) continue;
+      /* "5k followers" / "20 hazar log" is a headcount, not money. */
+      if (!m[1] && /^\s*(followers?|subscribers?|views?|likes?|users?|downloads?|log|people|customers?)\b/i.test(ctx2.afterPhrase)) continue;
+      var amt = parseAmount(m[2]);
+      if (amt === null) continue;
+      /* "budget 20" with no unit is only money if it looks like an amount;
+       * a tiny bare number after "budget" is still the stated figure, so
+       * keep it — but never invent a unit the client did not state. */
+      push(s2, e2, amt * (unit || 1), null, m[1] === '$' || m[4] === 'dollars' ? '$' : '₹', ctx2);
+    }
+    out.sort(function (x, y) { return x.index - y.index; });
+    return out;
+  }
+
+  /* Gloss for a Hinglish deadline phrase; the phrase itself stays primary. */
+  function deadlineLabel(match) {
+    var s = match.trim();
+    var low = s.toLowerCase();
+    if (/^aaj\b/.test(low)) return s + ' (by today)';
+    if (/^kal\b/.test(low)) return s + ' (by tomorrow)';
+    if (/^parso|^parson\b/.test(low)) return s + ' (by day after tomorrow)';
+    if (/^(agle|agla|agli)\s+(hafte|hafta)\b/.test(low)) return s + ' (next week)';
+    if (/^(agle|agla|agli)\s+(mahine|mahina)\b/.test(low)) return s + ' (next month)';
+    var dur = low.match(/^(\d+|[a-z]+)(?:\s*[-–]\s*(\d+|[a-z]+))?\s*(din|hafte|hafta|mahine|mahina)\b/);
+    if (dur) {
+      var unitName = dur[3] === 'din' ? 'days' : (dur[3].indexOf('haft') === 0 ? 'weeks' : 'months');
+      var n1 = parseAmount(dur[1]), n2 = dur[2] ? parseAmount(dur[2]) : null;
+      if (n1 !== null) {
+        return s + ' (in ' + n1 + (n2 !== null ? '–' + n2 : '') + ' ' + unitName + ')';
+      }
+    }
+    return s;
   }
 
   function analyse(rawText) {
@@ -217,47 +424,126 @@
       confirmed.push({ category: category, label: label, quote: quote });
       if (checklistId) settled[checklistId] = quote;
     }
+    var seenUnclear = {};
+    function addUnclear(category, label, quote) {
+      var key = category + '|' + label;
+      if (seenUnclear[key]) return;
+      seenUnclear[key] = 1;
+      unclear.push({ category: category, label: label, quote: quote });
+    }
+    function flagContradiction(label, hit) {
+      addUnclear('Changed / contradicted',
+        '"' + label + '" was asked for, then ruled out later — latest instruction wins; confirm this change',
+        clauseAt(text, hit.index));
+    }
 
     if (!text) {
       return buildResult(text, confirmed, unclear, vague, settled);
     }
 
-    /* --- Deliverables --- */
+    /* --- Deliverables (latest instruction wins) --- */
     DELIVERABLES.forEach(function (pair) {
-      var hit = firstPositive(findAll(pair[0], text), text);
-      if (hit) addConfirmed('Deliverable', pair[1], clauseAt(text, hit.index), 'deliverable');
+      var r = resolveMentions(findAll(pair[0], text), text);
+      if (r.hit) addConfirmed('Deliverable', pair[1], clauseAt(text, r.hit.index), 'deliverable');
+      else if (r.contradiction) flagContradiction(pair[1], r.contradiction);
     });
 
-    /* --- Features --- */
+    /* --- Features (latest instruction wins) --- */
     var featureLabels = [];
     FEATURES.forEach(function (pair) {
-      var hit = firstPositive(findAll(pair[0], text), text);
-      if (hit) {
-        addConfirmed('Feature', pair[1], clauseAt(text, hit.index), 'features');
+      var r = resolveMentions(findAll(pair[0], text), text);
+      if (r.hit) {
+        addConfirmed('Feature', pair[1], clauseAt(text, r.hit.index), 'features');
         featureLabels.push(pair[1]);
+      } else if (r.contradiction) flagContradiction(pair[1], r.contradiction);
+    });
+
+    /* --- Quantity (English + Hinglish numbers, ranges) --- */
+    findAll(QUANTITY_RE, text).forEach(function (h) {
+      addConfirmed('Quantity', h.match.trim(), clauseAt(text, h.index), 'quantity');
+    });
+
+    /* --- Deadline: explicit date / weekday / Hinglish relative phrase.
+     * Urgency words alone ("jaldi", "ASAP") are never a deadline.
+     * Several different deadlines: latest stated wins, change flagged. --- */
+    var deadlineHits = findAll(DATE_RE, text).map(function (h) {
+      return { match: h.match, index: h.index, label: h.match.trim() };
+    });
+    HINGLISH_DEADLINES.forEach(function (pair) {
+      findAll(pair[0], text).forEach(function (h) {
+        deadlineHits.push({ match: h.match, index: h.index, label: deadlineLabel(h.match) });
+      });
+    });
+    deadlineHits = deadlineHits.filter(function (h) {
+      return !isNegated(text, h.index, h.match.length);
+    }).sort(function (x, y) { return x.index - y.index || y.match.length - x.match.length; });
+    /* Drop hits that overlap an earlier (longer-or-equal) hit. */
+    var keptDeadlines = [];
+    deadlineHits.forEach(function (h) {
+      var overlaps = keptDeadlines.some(function (k) {
+        return h.index < k.index + k.match.length && h.index + h.match.length > k.index;
+      });
+      if (!overlaps) keptDeadlines.push(h);
+    });
+    if (keptDeadlines.length) {
+      var chosenDeadline = keptDeadlines[keptDeadlines.length - 1];
+      var distinctDeadlines = {};
+      keptDeadlines.forEach(function (h) { distinctDeadlines[h.label.toLowerCase()] = 1; });
+      if (Object.keys(distinctDeadlines).length > 1) {
+        addUnclear('Changed / contradicted',
+          'More than one deadline stated (' + keptDeadlines.map(function (h) { return '"' + h.match.trim() + '"'; }).join(', ') +
+          ') — latest used; confirm which one is final',
+          clauseAt(text, chosenDeadline.index));
+      }
+      addConfirmed('Deadline', chosenDeadline.label, clauseAt(text, chosenDeadline.index), 'deadline');
+    }
+
+    /* --- Budget: Hinglish money. An approximate amount ("20 hazar ke
+     * aas paas") is flagged Unclear and does NOT settle the budget —
+     * the exact figure is still to confirm (Never Invent). Several
+     * different amounts: latest stated wins, change flagged. --- */
+    var extra = {};
+    var money = moneyCandidates(text).filter(function (cand) {
+      return !isNegated(text, cand.index, cand.match.length);
+    });
+    var mainMoney = money.filter(function (cand) { return !cand.advance; });
+    var advanceMoney = money.filter(function (cand) { return cand.advance; });
+    if (mainMoney.length) {
+      var chosenMoney = mainMoney[mainMoney.length - 1];
+      var distinctMoney = {};
+      mainMoney.forEach(function (cand) { distinctMoney[cand.label] = 1; });
+      if (Object.keys(distinctMoney).length > 1) {
+        addUnclear('Changed / contradicted',
+          'More than one budget amount stated (' + mainMoney.map(function (cand) { return '"' + cand.match.trim() + '"'; }).join(', ') +
+          ') — latest used; confirm which one is final',
+          clauseAt(text, chosenMoney.index));
+      }
+      if (chosenMoney.approximate) {
+        extra.approxBudgetLabel = chosenMoney.label;
+        addUnclear('Budget (approximate)',
+          '"' + chosenMoney.match.trim() + '" is approximate (' + chosenMoney.label.replace(' (approximate)', '') +
+          ') — exact budget still to confirm',
+          clauseAt(text, chosenMoney.index));
+      } else {
+        addConfirmed('Budget', chosenMoney.label, clauseAt(text, chosenMoney.index), 'budget');
+      }
+    }
+    advanceMoney.forEach(function (cand) {
+      if (!cand.approximate) {
+        addConfirmed('Budget', 'Advance: ' + cand.label, clauseAt(text, cand.index), null);
       }
     });
 
-    /* --- Quantity --- */
-    var q = text.match(QUANTITY_RE);
-    if (q) addConfirmed('Quantity', q[0].trim(), clauseAt(text, q.index), 'quantity');
-
-    /* --- Deadline (explicit date / weekday / duration only — never urgency words) --- */
-    var d = text.match(DATE_RE);
-    if (d) addConfirmed('Deadline', d[0].trim(), clauseAt(text, d.index), 'deadline');
-
-    /* --- Budget / constraint --- */
-    var b = text.match(MONEY_RE);
-    if (b) addConfirmed('Budget', b[0].trim(), clauseAt(text, b.index), 'budget');
-
-    /* --- Platform / technology / hosting --- */
-    PLATFORMS.forEach(function (re) {
-      var hit = firstPositive(findAll(re, text), text);
-      if (hit) addConfirmed('Platform', hit.match, clauseAt(text, hit.index), 'platform');
+    /* --- Platform / technology / hosting (latest instruction wins) --- */
+    PLATFORMS.forEach(function (pair) {
+      var r = resolveMentions(findAll(pair[0], text), text);
+      if (r.hit) addConfirmed('Platform', pair[1], clauseAt(text, r.hit.index), 'platform');
+      else if (r.contradiction) flagContradiction(pair[1], r.contradiction);
     });
 
-    /* --- Content responsibility --- */
-    var c = text.match(CONTENT_RE) || text.match(CONTENT_RE2);
+    /* --- Content responsibility (English + Hinglish) --- */
+    var c = text.match(CONTENT_RE) || text.match(CONTENT_RE2) ||
+      text.match(CONTENT_RE3) || text.match(CONTENT_RE4) || text.match(CONTENT_RE5);
     if (c) addConfirmed('Responsibility', 'Content provided by the client', clauseAt(text, c.index), 'content');
 
     /* --- Generic responsibilities ("we will provide", "you handle"...) --- */
@@ -276,29 +562,45 @@
     var dn = text.match(DONE_RE);
     if (dn) { settled.done = clauseAt(text, dn.index); addConfirmed('Definition of done', dn[0].trim(), settled.done, null); }
 
-    /* --- Brand evidence (settles the checklist point, not a style claim) --- */
-    var br = text.match(BRAND_RE);
-    if (br && /\b(are|is|will send|we have|our logo|existing)\b/i.test(text)) settled.brand = clauseAt(text, br.index);
-    if (br && settled.brand) addConfirmed('Brand & assets', 'Brand assets mentioned', settled.brand, null);
+    /* --- Brand: a stated business name ("shop ka naam Sharma Stores")
+     * settles Brand and names the client in the brief. --- */
+    var nameMatch = text.match(BUSINESS_NAME_RE);
+    if (nameMatch) {
+      extra.businessName = nameMatch[1].trim();
+      settled.brand = clauseAt(text, nameMatch.index);
+      addConfirmed('Brand & assets', 'Business name: ' + extra.businessName, settled.brand, null);
+    } else {
+      var br = text.match(BRAND_RE);
+      if (br && /\b(are|is|will send|we have|our logo|existing|hamare paas|bhej denge|purana logo)\b/i.test(text)) settled.brand = clauseAt(text, br.index);
+      if (br && settled.brand) addConfirmed('Brand & assets', 'Brand assets mentioned', settled.brand, null);
+    }
 
-    /* --- Vague terms -> Unclear --- */
-    var seenTerm = {};
+    /* --- Vague terms -> Unclear. Longer phrases claim their span first,
+     * so "simple sa" is flagged once, not again as "simple". --- */
+    var claimedSpans = [];
     VAGUE.forEach(function (pair) {
       var re = new RegExp('\\b' + escRe(pair[0]) + '\\b', 'gi');
       var hits = findAll(re, text);
-      if (hits.length && !seenTerm[pair[0]]) {
-        seenTerm[pair[0]] = 1;
-        var quote = clauseAt(text, hits[0].index);
-        vague.push({ term: hits[0].match, quote: quote, reason: pair[1], index: hits[0].index });
-        unclear.push({ category: 'Unclear wording', label: '"' + hits[0].match + '" — ' + pair[1], quote: quote });
+      for (var i = 0; i < hits.length; i++) {
+        var h = hits[i];
+        var overlaps = claimedSpans.some(function (sp) {
+          return h.index < sp[1] && h.index + h.match.length > sp[0];
+        });
+        if (overlaps) continue;
+        claimedSpans.push([h.index, h.index + h.match.length]);
+        var quote = clauseAt(text, h.index);
+        vague.push({ term: h.match, quote: quote, reason: pair[1], index: h.index });
+        addUnclear('Unclear wording', '"' + h.match + '" — ' + pair[1], quote);
+        break;
       }
     });
+    vague.sort(function (x, y) { return x.index - y.index; });
 
-    return buildResult(text, confirmed, unclear, vague, settled, featureLabels);
+    return buildResult(text, confirmed, unclear, vague, settled, featureLabels, extra);
   }
 
-  function buildResult(text, confirmed, unclear, vague, settled, featureLabels) {
-    settled = settled || {}; featureLabels = featureLabels || [];
+  function buildResult(text, confirmed, unclear, vague, settled, featureLabels, extra) {
+    settled = settled || {}; featureLabels = featureLabels || []; extra = extra || {};
     var missing = CHECKLIST.filter(function (c) { return !settled[c.id]; })
       .map(function (c) { return { id: c.id, name: c.name, desc: c.desc, question: c.question }; });
     var settledList = CHECKLIST.filter(function (c) { return !!settled[c.id]; })
@@ -336,17 +638,24 @@
 
     /* --- Brief fields: ONLY from confirmed details --- */
     function confLabels(cat) { return confirmed.filter(function (x) { return x.category === cat; }).map(function (x) { return x.label; }); }
-    var business = '';
-    var bm = text.match(/\bfor (?:my|our|his|her|their)\s+([a-z][a-z ]{1,30}?)(?=[,.]| and | with |$)/i);
-    if (bm) business = bm[1].trim();
+    var business = extra.businessName || '';
+    if (!business) {
+      var bm = text.match(/\bfor (?:my|our|his|her|their)\s+([a-z][a-z ]{1,30}?)(?=[,.]| and | with |$)/i) ||
+        text.match(/\b(?:meri|mere|mera|hamari|hamare)\s+(bakery|cafe|shop|dukan|store|restaurant|salon|clinic|school|gym|hotel|business|brand|company)\s+ke liye\b/i);
+      if (bm) business = bm[1].trim();
+    }
+    /* An approximate budget is shown as approximate in the brief — never
+     * as an exact agreed figure, and the budget question stays open. */
+    var budgetValue = confLabels('Budget').join(', ') ||
+      (extra.approxBudgetLabel ? extra.approxBudgetLabel + ' — exact budget to be confirmed' : TBC);
     var fields = [
       { key: 'deliverable', label: 'Deliverable', value: confLabels('Deliverable').join(', ') || TBC },
       { key: 'business', label: 'Client / business', value: business ? capitalise(business) : TBC },
-      { key: 'quantity', label: 'Quantity', value: confLabels('Quantity')[0] || TBC },
+      { key: 'quantity', label: 'Quantity', value: confLabels('Quantity').join(', ') || TBC },
       { key: 'features', label: 'Features', value: confLabels('Feature').join(', ') || TBC },
       { key: 'deadline', label: 'Deadline', value: confLabels('Deadline')[0] || TBC },
       { key: 'content', label: 'Content provided by', value: settled.content ? 'Client (as stated in the request)' : TBC },
-      { key: 'budget', label: 'Budget', value: confLabels('Budget')[0] || TBC },
+      { key: 'budget', label: 'Budget', value: budgetValue },
       { key: 'platform', label: 'Platform / hosting', value: confLabels('Platform').join(', ') || TBC },
       { key: 'brand', label: 'Brand & assets', value: settled.brand || TBC },
       { key: 'approver', label: 'Approver / contact', value: settled.people || TBC },
@@ -361,7 +670,10 @@
     confLabels('Deliverable').forEach(function (l) { checklist.push({ text: 'Deliver: ' + l, done: false }); });
     confLabels('Feature').forEach(function (l) { checklist.push({ text: 'Include: ' + l, done: false }); });
     confLabels('Deadline').forEach(function (l) { checklist.push({ text: 'Deliver by: ' + l, done: false }); });
-    confLabels('Budget').forEach(function (l) { checklist.push({ text: 'Budget agreed: ' + l, done: false }); });
+    confLabels('Budget').forEach(function (l) {
+      if (/^Advance:/.test(l)) checklist.push({ text: l + ' (payment term stated)', done: false });
+      else checklist.push({ text: 'Budget agreed: ' + l, done: false });
+    });
 
     return {
       text: text,
