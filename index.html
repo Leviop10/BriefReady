@@ -16,17 +16,18 @@
       <span class="pill">✓ Rule-based — no AI guessing</span>
       <span class="pill">🔒 Private — nothing leaves your browser</span>
       <span class="pill">No sign-up · No integrations</span>
-      <span class="pill">Team Akatsuki · TryHackingMe Hackathon Round 2</span>
+      <span class="pill">Team Akatsuki · Lead: Hermes · TryHackingMe Hackathon Round 3</span>
     </div>
   </div>
 </header>
 
 <main class="wrap">
+  <div class="shared-banner hidden" id="sharedBanner">🔒 Shared read-only brief — you can copy or print it, but editing is disabled. Remove the <code>#brief=…</code> part of the link to start your own.</div>
   <div class="grid">
     <div>
       <section class="card" id="inputCard">
         <h2>1 · Paste the client request</h2>
-        <p class="hint">One request, exactly as the client sent it — chat, WhatsApp or email. Then press Analyse.</p>
+        <p class="hint">One request, exactly as the client sent it — chat thread, WhatsApp or email, English, Hinglish or Hindi. Then press Analyse.</p>
         <label class="hidden" for="input">Client project request</label>
         <textarea id="input" placeholder="e.g. Hi, I need a modern website for my bakery, something simple and premium looking. Please make it quickly, we are opening soon. It should have our menu and customers should be able to order."></textarea>
         <div class="btnrow">
@@ -38,7 +39,7 @@
         <p class="hint">🔒 Your text is analysed on this device only. Drafts are saved only in this browser (localStorage) — use Clear to remove them.</p>
       </section>
 
-      <section class="card">
+      <section class="card" id="originalCard">
         <h2>Original request</h2>
         <p class="hint">Shown unedited, next to the review. <mark style="background:#fdf3d7;color:#9a6a00;border-bottom:2px dotted #9a6a00;padding:0 2px;border-radius:3px">Highlighted words</mark> are vague terms — hover/tap one to see what it leaves undecided.</p>
         <div class="original" id="original">Nothing analysed yet — the original request will appear here.</div>
@@ -51,7 +52,7 @@
     </div>
 
     <div id="results" class="hidden">
-      <section class="card">
+      <section class="card" id="completenessCard">
         <h2>2 · Completeness</h2>
         <div class="score">
           <div><span class="big" id="scoreBig">0 of 10</span><br><span class="hint">decisions settled</span></div>
@@ -60,7 +61,7 @@
         <p class="hint" id="scoreText"></p>
       </section>
 
-      <section class="card">
+      <section class="card" id="reviewCard">
         <h3>✓ Confirmed — stated in the request</h3>
         <ul class="items" id="confirmedList"></ul>
         <h3 style="margin-top:16px">? Unclear — stated, but vague</h3>
@@ -69,17 +70,19 @@
         <ul class="items" id="missingList"></ul>
       </section>
 
-      <section class="card">
+      <section class="card" id="briefCard">
         <h2>3 · Your brief (editable)</h2>
         <p class="hint">Built <strong>only</strong> from confirmed details. Anything the client didn't state says "To be confirmed" — edit any field before copying.</p>
         <div id="briefFields"></div>
         <div class="btnrow noprint">
           <button class="btn" id="copyBriefBtn">Copy brief</button>
-          <button class="btn secondary" id="printBtn">Print / save PDF</button>
+          <button class="btn secondary" id="printClientBtn">Print client brief (PDF)</button>
+          <button class="btn secondary" id="shareBtn">Copy share link (read-only)</button>
+          <button class="btn ghost" id="printBtn">Print full report</button>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="checklistCard">
         <h2>4 · Deliverables checklist</h2>
         <div id="checklist"></div>
         <div class="btnrow noprint">
@@ -88,7 +91,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="questionsCard">
         <h2>5 · Questions for the client</h2>
         <p class="hint">Prioritised by impact — deadline, quantity and features first. Maximum 7, ready to copy and send.</p>
         <div id="questions"></div>
@@ -96,12 +99,22 @@
           <button class="btn" id="copyQuestionsBtn">Copy questions</button>
         </div>
       </section>
+
+      <section class="card noprint" id="answersCard">
+        <h2>6 · Client answers</h2>
+        <p class="hint">Client replied to your questions? Paste the answers here — BriefReady re-analyses everything together, Missing shrinks, and if an answer changes an earlier decision, the latest instruction wins and the change is flagged.</p>
+        <label class="hidden" for="answersInput">Client answers</label>
+        <textarea id="answersInput" placeholder="e.g. 5 page chahiye, budget 25 hazar fixed, deadline next Friday, content hum bhej denge"></textarea>
+        <div class="btnrow">
+          <button class="btn" id="addAnswersBtn">Add answers &amp; re-analyse</button>
+        </div>
+      </section>
     </div>
   </div>
 </main>
 
 <footer>
-  BriefReady · Team Akatsuki · Deterministic rule-based analysis — no requirements are AI-generated, and no data is sent anywhere.<br>
+  BriefReady · Team Akatsuki · Lead: Hermes · with Krushna · Deterministic rule-based analysis — no requirements are AI-generated, and no data is sent anywhere.<br>
   Labels are suggestions: you review, edit and send. Nothing is ever sent to a client automatically.
 </footer>
 

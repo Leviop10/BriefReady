@@ -5,6 +5,7 @@
   var LS_KEY = 'briefready-draft-v1';
   var $ = function (id) { return document.getElementById(id); };
   var lastResult = null;
+  var sharedMode = false; /* read-only shared brief via #brief= link */
 
   var input = $('input'), results = $('results'), emptyState = $('emptyState');
 
@@ -152,7 +153,18 @@
   }
 
   /* ---------- Drafts (localStorage, this browser only) ---------- */
+  function collectState() {
+    var data = { input: input.value, brief: {}, checklist: [], questions: [] };
+    document.querySelectorAll('#briefFields input').forEach(function (inp) { data.brief[inp.dataset.key] = inp.value; });
+    document.querySelectorAll('#checklist .checkrow').forEach(function (row) {
+      data.checklist.push({ text: row.querySelector('input[type=text]').value, done: row.querySelector('input[type=checkbox]').checked });
+    });
+    document.querySelectorAll('#questions input').forEach(function (inp) { data.questions.push(inp.value); });
+    return data;
+  }
+
   function saveDraft() {
+    if (sharedMode) return; /* never overwrite the visitor's own draft */
     try {
       var data = { input: input.value };
       if (lastResult) {
@@ -206,6 +218,29 @@
     toast('Cleared');
   });
   $('copyBriefBtn').addEventListener('click', function () { copyText(briefText(), 'Brief'); });
+  $('shareBtn').addEventListener('click', function () {
+    var url = location.href.split('#')[0] + '#brief=' + BR.encodeShare(collectState());
+    if (url.length > 8000) { toast('Brief too long for a share link — use Print client brief (PDF) instead'); return; }
+    copyText(url, 'Share link');
+  });
+  $('printClientBtn').addEventListener('click', function () {
+    document.body.classList.add('print-client');
+    window.print();
+    setTimeout(function () { document.body.classList.remove('print-client'); }, 500);
+  });
+  window.addEventListener('afterprint', function () { document.body.classList.remove('print-client'); });
+  $('addAnswersBtn').addEventListener('click', function () {
+    var answers = $('answersInput').value.trim();
+    if (!answers) { toast('Paste the client answers first'); $('answersInput').focus(); return; }
+    var before = lastResult ? lastResult.completeness.settled : 0;
+    input.value = input.value.trim() + '\nClient answers: ' + answers;
+    $('answersInput').value = '';
+    updateCount();
+    var r = BR.analyse(input.value);
+    render(r);
+    toast('Answers added — ' + before + ' → ' + r.completeness.settled + ' of 10 decisions settled');
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('copyChecklistBtn').addEventListener('click', function () { copyText(checklistText(), 'Checklist'); });
   $('copyQuestionsBtn').addEventListener('click', function () { copyText(questionsText(), 'Questions'); });
   $('printBtn').addEventListener('click', function () { window.print(); });
@@ -213,6 +248,34 @@
     $('checklist').appendChild(checkRow('', false)); saveDraft();
   });
 
+  /* ---------- Shared read-only brief (#brief=...) ---------- */
+  function loadShared() {
+    var m = location.hash.match(/#brief=([A-Za-z0-9_-]+)/);
+    if (!m) return false;
+    var state = BR.decodeShare(m[1]);
+    if (!state || !state.input) return false;
+    sharedMode = true;
+    input.value = state.input;
+    updateCount();
+    render(BR.analyse(state.input));
+    if (state.brief) document.querySelectorAll('#briefFields input').forEach(function (inp) {
+      if (state.brief[inp.dataset.key]) inp.value = state.brief[inp.dataset.key];
+    });
+    if (state.checklist) renderChecklist(state.checklist);
+    if (state.questions) renderQuestions(state.questions);
+    $('sharedBanner').classList.remove('hidden');
+    input.readOnly = true;
+    ['analyseBtn', 'exampleBtn', 'clearBtn', 'addCheckBtn', 'addAnswersBtn'].forEach(function (id) {
+      var b = $(id); if (b) b.disabled = true;
+    });
+    var ai = $('answersInput'); if (ai) ai.readOnly = true;
+    document.querySelectorAll('#briefFields input, #checklist input[type=text], #questions input')
+      .forEach(function (inp) { inp.readOnly = true; });
+    document.querySelectorAll('#checklist input[type=checkbox]')
+      .forEach(function (cb) { cb.disabled = true; });
+    return true;
+  }
+
   updateCount();
-  restoreDraft();
+  if (!loadShared()) restoreDraft();
 })();

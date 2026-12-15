@@ -66,3 +66,16 @@ footer{color:var(--muted);font-size:13px;padding:8px 0 34px;text-align:center}
   .grid{grid-template-columns:1fr}
   .card{box-shadow:none;border:1px solid #999;break-inside:avoid}
 }
+
+.shared-banner{background:var(--amber-bg);border:1px solid var(--amber);color:var(--ink);border-radius:var(--radius);padding:12px 16px;margin-bottom:18px;font-size:14.5px}
+#answersInput{min-height:90px;resize:vertical}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media print{
+  /* Client-ready PDF: brief + checklist only, clean fields */
+  body.print-client header.top,body.print-client #inputCard,body.print-client #originalCard,
+  body.print-client #emptyState,body.print-client #completenessCard,body.print-client #reviewCard,
+  body.print-client #questionsCard,body.print-client #answersCard,body.print-client footer,
+  body.print-client .shared-banner{display:none !important}
+  body.print-client .field input{border:0;border-bottom:1px solid #bbb;border-radius:0;background:#fff}
+  body.print-client .checkrow input[type=text]{border:0;background:#fff}
+}

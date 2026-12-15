@@ -179,5 +179,255 @@ const budgetChange = BR.analyse('Website chahiye, budget 20 hazar tha, phir bola
 check('budget change: latest amount used and flagged',
   budgetChange.confirmed.some(x => x.label === 'Up to ₹30,000') && budgetChange.unclear.some(x => /More than one budget/i.test(x.label)));
 
+/* ---------- 9. Judge-QA probes, 13 Dec afternoon ---------- */
+console.log('\n[9] Judge-QA probes');
+const wa = BR.analyse('Website me payment nahi chahiye, sirf WhatsApp pe order aana chahiye, budget 10k fixed hai');
+check('"WhatsApp" does not invent a Mobile app', !wa.confirmed.some(x => x.label === 'Mobile app') && wa.confirmed.some(x => /WhatsApp/.test(x.label)));
+const abNahi = BR.analyse('Website ab nahi chahiye, sirf Instagram page');
+check('"website ab nahi chahiye" rules Website out', !abNahi.confirmed.some(x => x.label === 'Website') && abNahi.confirmed.some(x => x.label === 'Instagram page'));
+const deferred = BR.analyse('iPhone app baad me dekhenge, abhi sirf Android');
+check('"iPhone baad me dekhenge" is not Confirmed iOS', !deferred.confirmed.some(x => /iOS/.test(x.label)) && deferred.confirmed.some(x => x.label === 'Android'));
+
+/* ---------- 10. Anaphoric cancellation, 13 Dec evening ---------- */
+console.log('\n[10] Anaphoric cancellation (noun dropped in next clause)');
+const ana = BR.analyse('Pehle website bola tha, ab nahi chahiye, sirf Instagram page');
+check('"pehle website bola tha, ab nahi" rules Website out, Instagram stays',
+  !ana.confirmed.some(x => x.label === 'Website') &&
+  ana.confirmed.some(x => x.label === 'Instagram page') &&
+  ana.unclear.some(x => /ruled out later/i.test(x.label)));
+const ana2 = BR.analyse('Website chahiye. Ab nahi.');
+check('"website chahiye. Ab nahi." rules Website out', !ana2.confirmed.some(x => x.label === 'Website'));
+const ana3 = BR.analyse('Website bola tha lekin ab mat banao, sirf logo chahiye');
+check('"ab mat banao" rules Website out, Logo stays',
+  !ana3.confirmed.some(x => x.label === 'Website') && ana3.confirmed.some(x => x.label === 'Logo'));
+const ana4 = BR.analyse('Pehle website chahiye tha, ab cancel kar do');
+check('"ab cancel kar do" rules Website out', !ana4.confirmed.some(x => x.label === 'Website'));
+const anaSafe = BR.analyse('Website chahiye, logo ab nahi chahiye');
+check('ruling out the logo does not rule out the Website', anaSafe.confirmed.some(x => x.label === 'Website'));
+const anaSafe2 = BR.analyse('Website chahiye, ab nahi bata sakta budget kitna hai');
+check('"ab nahi bata sakta" is not a cancellation', anaSafe2.confirmed.some(x => x.label === 'Website'));
+
+/* ---------- 11. Payment terms + revision rounds (Day 2) ---------- */
+console.log('\n[11] Payment terms + revisions');
+const split = BR.analyse('Website chahiye, budget 40 hazar, 50% advance and 50% on delivery.');
+check('50/50 split confirmed as payment terms', split.confirmed.some(x => x.category === 'Payment terms' && /50% advance, 50% on delivery/.test(x.label)));
+check('brief has Payment terms field', /Payment terms: 50% advance/.test(split.briefText));
+const aadha = BR.analyse('Website chahiye, aadha advance dunga, baaki delivery pe dunga.');
+check('"aadha advance, baaki delivery pe" confirmed, total budget still Missing',
+  aadha.confirmed.some(x => /Half advance/.test(x.label)) && missingIds(aadha).includes('budget'));
+check('budget question acknowledges stated payment terms',
+  aadha.questions.some(q => /Payment terms are stated/.test(q)));
+const advAmt = BR.analyse('Logo chahiye, advance me 5 hazar dunga, baaki kaam complete hone ke baad.');
+check('advance amount is a payment term, never the total budget',
+  advAmt.confirmed.some(x => x.category === 'Payment terms' && /Advance: ₹5,000/.test(x.label)) &&
+  !/Budget: Advance/.test(advAmt.briefText) && missingIds(advAmt).includes('budget'));
+const upi = BR.analyse('Website chahiye, UPI payment kar dunga advance me.');
+check('"UPI payment kar dunga" is payment method, not a website feature',
+  upi.confirmed.some(x => /Payment by UPI/.test(x.label)) && !upi.confirmed.some(x => x.label === 'Online payment'));
+const noAdv = BR.analyse('Website chahiye, advance nahi dunga, pura payment delivery ke baad dunga.');
+check('"advance nahi, pura payment delivery ke baad" confirmed', noAdv.confirmed.some(x => /No advance/.test(x.label)));
+const fifty = BR.analyse('Logo chahiye, payment 50-50 hoga.');
+check('"payment 50-50" confirmed as split', fifty.confirmed.some(x => /50–50 payment split/.test(x.label)));
+const perPage = BR.analyse('Website chahiye, har page ke 2 hazar dunga.');
+check('per-page rate confirmed as rate, total budget Missing',
+  perPage.confirmed.some(x => /Rate: ₹2,000 per page/.test(x.label)) && missingIds(perPage).includes('budget'));
+const monthly = BR.analyse('Instagram page chahiye, har mahine 5 hazar dunga posts ke liye.');
+check('monthly amount labelled /month and settles budget',
+  monthly.confirmed.some(x => x.label === '₹5,000 / month') && !missingIds(monthly).includes('budget'));
+const undecided = BR.analyse('Website chahiye, budget abhi decide nahi hua hai.');
+check('undecided budget flagged Unclear and Missing',
+  undecided.unclear.some(x => /not decided/.test(x.label)) && missingIds(undecided).includes('budget'));
+const negotiable = BR.analyse('Website chahiye, budget 20 hazar hai, thoda upar neeche ho sakta hai.');
+check('negotiable budget flagged Unclear', negotiable.unclear.some(x => /negotiable/.test(x.label)));
+const rev2 = BR.analyse('Logo chahiye, 2 revision rounds included hain.');
+check('revision rounds confirmed in Revisions, done still Missing',
+  rev2.confirmed.some(x => x.category === 'Revisions' && /2 revision rounds/.test(x.label)) &&
+  missingIds(rev2).includes('done'));
+const revQ = BR.analyse('5-page website chahiye, menu aur contact form, content hum bhej denge, kal tak chahiye, budget 20 hazar, WordPress pe, shop ka naam Sharma Stores, 2 revision rounds included hain.');
+check('done question acknowledges stated revision rounds',
+  revQ.questions.some(q => /Revision rounds are stated/.test(q)));
+check('brief has Revision rounds field', /Revision rounds: 2 revision rounds/.test(rev2.briefText));
+const revHi = BR.analyse('Website chahiye, do baar revision milega na?');
+check('"do baar revision" = 2 revision rounds', revHi.confirmed.some(x => /2 revision rounds/.test(x.label)));
+const revRoundsOf = BR.analyse('Logo chahiye, done means final logo with 2 rounds of revisions and handover.');
+check('"2 rounds of revisions" extracted', revRoundsOf.confirmed.some(x => /2 revision rounds/.test(x.label)));
+const revUnlimited = BR.analyse('Logo chahiye, unlimited revisions chahiye jab tak pasand na aaye.');
+check('unlimited revisions confirmed as stated AND flagged no-cap',
+  revUnlimited.confirmed.some(x => /Unlimited revisions/.test(x.label)) &&
+  revUnlimited.unclear.some(x => /no cap/.test(x.label)));
+const revFree = BR.analyse('Website chahiye, ek revision free, uske baad har revision ka charge lagega.');
+check('free revision + extra charged confirmed', revFree.confirmed.some(x => /1 free revision; extra revisions charged/.test(x.label)));
+const revNone = BR.analyse('Logo chahiye, no revisions included.');
+check('"no revisions included" never settles done', revNone.confirmed.some(x => /No revisions/.test(x.label)) && missingIds(revNone).includes('done'));
+const handover = BR.analyse('Logo chahiye, final files PNG aur SVG me chahiye.');
+check('handover formats confirmed and settle done',
+  handover.confirmed.some(x => /Handover files: PNG, SVG/.test(x.label)) && !missingIds(handover).includes('done'));
+
+/* ---------- 12. Chat-thread hardening (Day 2) ---------- */
+console.log('\n[12] Chat-thread hardening');
+const waChat = BR.analyse('[14/12/26, 10:32 AM] Sharma Ji: Website chahiye\n[14/12/26, 10:35 AM] Freelancer: Budget kitna hai?\n[14/12/26, 10:36 AM] Sharma Ji: 30 hazar tak, kal tak chahiye');
+check('WhatsApp timestamps are not deadlines', !waChat.unclear.some(x => /More than one deadline/.test(x.label)) &&
+  waChat.confirmed.some(x => /kal tak/.test(x.label)) && !missingIds(waChat).includes('budget'));
+const waDash = BR.analyse('14/12/26, 10:32 am - Sharma: Website chahiye\n14/12/26, 10:40 am - Sharma: Budget 30 hazar, deadline kal tak');
+check('dash-format WhatsApp timestamps stripped', waDash.confirmed.some(x => x.label === '₹30,000') &&
+  !waDash.unclear.some(x => /More than one deadline/.test(x.label)));
+const proposal = BR.analyse('Freelancer: Main aapko website 20 hazar me bana dunga, 5 page hogi.\nClient: Soch ke batata hu.');
+check('unagreed freelancer proposal is not a client requirement',
+  proposal.completeness.settled === 0 && proposal.unclear.some(x => /not yet confirmed by the client/.test(x.label)));
+const agreed = BR.analyse('Freelancer: Website 20 hazar me ban jayegi.\nClient: Theek hai, bana do, kal tak chahiye.');
+check('agreed freelancer proposal counts', agreed.confirmed.some(x => x.label === '₹20,000') &&
+  agreed.confirmed.some(x => /kal tak/.test(x.label)));
+const qtyChange = BR.analyse('Pehle 5 page bola tha, ab 8 page ki website chahiye.');
+check('quantity change: latest wins, flagged, brief shows only latest',
+  qtyChange.confirmed.some(x => x.label === '8 page') && !qtyChange.confirmed.some(x => x.label === '5 page') &&
+  qtyChange.unclear.some(x => /More than one quantity/.test(x.label)) && /Quantity: 8 page/.test(qtyChange.briefText));
+const qtyRate = BR.analyse('Instagram page ke liye 12 posts chahiye, har hafte 3 posts.');
+check('total + weekly rate coexist without contradiction flag',
+  qtyRate.confirmed.some(x => x.label === '12 posts') && qtyRate.confirmed.some(x => x.label === '3 posts') &&
+  !qtyRate.unclear.some(x => /More than one quantity/.test(x.label)));
+const platformChange = BR.analyse('Website WordPress pe chahiye tha, ab WordPress nahi Shopify pe banao.');
+check('platform change: Shopify confirmed, WordPress flagged',
+  platformChange.confirmed.some(x => x.label === 'Shopify') && !platformChange.confirmed.some(x => x.label === 'WordPress'));
+const jagah = BR.analyse('Website ki jagah Instagram page chahiye.');
+check('"ki jagah" replacement: only Instagram confirmed',
+  jagah.confirmed.some(x => x.label === 'Instagram page') && !jagah.confirmed.some(x => x.label === 'Website'));
+const instead = BR.analyse('Instead of a website, I need a logo.');
+check('"instead of" replacement: only logo confirmed',
+  instead.confirmed.some(x => x.label === 'Logo') && !instead.confirmed.some(x => x.label === 'Website'));
+const nahiLogo = BR.analyse('Website nahi logo chahiye.');
+check('"website nahi logo" confirms logo', nahiLogo.confirmed.some(x => x.label === 'Logo') &&
+  !nahiLogo.confirmed.some(x => x.label === 'Website'));
+
+/* ---------- 13. Devanagari, content split, share link ---------- */
+console.log('\n[13] Devanagari + content split + share');
+const deva = BR.analyse('मुझे वेबसाइट चाहिए, बजट 20 हज़ार है, कल तक चाहिए।');
+check('Devanagari website/budget/deadline extracted',
+  deva.confirmed.some(x => x.label === 'Website') && deva.confirmed.some(x => x.label === '₹20,000') &&
+  deva.confirmed.some(x => /कल तक/.test(x.label)));
+const deva2 = BR.analyse('पोस्टर चाहिए, कल तक, बजट 2 हज़ार है, ऑनलाइन पेमेंट नहीं चाहिए।');
+check('Devanagari negation: online payment not Confirmed',
+  deva2.confirmed.some(x => x.label === 'Poster') && !deva2.confirmed.some(x => x.label === 'Online payment'));
+const splitContent = BR.analyse('Website chahiye, content aapko likhna padega, photos hum bhej denge.');
+check('content split stated honestly in brief',
+  /Content provided by: Split between client and freelancer/.test(splitContent.briefText));
+const shareState = { input: 'Website chahiye, बजट 20 हज़ार', brief: { budget: '₹20,000' } };
+check('share link encode/decode round-trips Unicode',
+  JSON.stringify(BR.decodeShare(BR.encodeShare(shareState))) === JSON.stringify(shareState));
+check('corrupt share link decodes to null, no crash', BR.decodeShare('!!!not-base64!!!') === null);
+const beforeAnswers = BR.analyse('Website chahiye, menu hona chahiye, jaldi chahiye.');
+const afterAnswers = BR.analyse('Website chahiye, menu hona chahiye, jaldi chahiye.\nClient answers: 5 page chahiye, budget 25 hazar fixed, deadline next Friday, content hum bhej denge');
+check('client answers shrink Missing (settled grows)',
+  afterAnswers.completeness.settled > beforeAnswers.completeness.settled &&
+  !missingIds(afterAnswers).includes('budget') && !missingIds(afterAnswers).includes('deadline') &&
+  !missingIds(afterAnswers).includes('quantity') && !missingIds(afterAnswers).includes('content'));
+
+/* ---------- 14. Golden set: 40 requests ---------- */
+console.log('\n[14] Golden set (40 requests)');
+const GOLDEN = [
+  ['bakery vague','Hi, I need a modern website for my bakery, something simple and premium. Please make it quickly. It should have our menu and customers should be able to order.',['Website','Online ordering','Menu display'],['quantity','deadline','budget'],[]],
+  ['clinic detailed','We need a 5-page website for our dental clinic with online appointment booking and a contact form. We will provide all text and photos. Budget is Rs 40,000, launch by 20 January 2027, on WordPress with our existing domain and hosting. Our brand colours are blue and white. I will approve every page. Done means all pages live with 2 rounds of revisions and full handover.',['Website','Appointment booking','₹40,000','2 revision rounds'],[],[]],
+  ['logo vague','Design a premium logo for my coffee shop, something creative. Need it ASAP.',['Logo'],['quantity','deadline','budget'],[]],
+  ['food app','Build a mobile app for food delivery where customers can order food and pay online. Ready quickly please.',['Mobile app','Online ordering','Online payment'],['deadline','platform'],[]],
+  ['poster hinglish','Kal tak poster chahiye, bada sa, achha wala design, shop ka naam Sharma Stores.',['Poster','Sharma Stores'],['budget'],[]],
+  ['chat answers','Client: website chahiye\nFreelancer: budget?\nClient: 30k tak chalega, deadline next Friday',['Website','Up to ₹30,000'],['quantity'],[]],
+  ['contradiction','Website chahiye, phir bola website nahi sirf Instagram page chahiye.',['Instagram page'],['budget'],['Website']],
+  ['approx budget','Website chahiye, budget 20 hazar ke aas paas hai, menu bhi hona chahiye.',['Website','Menu display'],['budget'],['₹20,000']],
+  ['ecommerce','I need an e-commerce website with shopping cart and checkout and online payment. Budget 80 hazar hai.',['E-commerce website','Cart and checkout','₹80,000'],['deadline'],['Website']],
+  ['photographer portfolio','Portfolio website chahiye, gallery aur contact form hona chahiye, photos hum bhej denge.',['Portfolio','Gallery','Contact form'],['budget'],['Website']],
+  ['salon booking','Salon ke liye website chahiye, appointment booking hona chahiye, WhatsApp button bhi. Budget 15 hazar.',['Website','Appointment booking','₹15,000'],['deadline'],['Online booking']],
+  ['restaurant no payment','Restaurant website chahiye, menu hona chahiye, online order hona chahiye, online payment nahi chahiye.',['Website','Online ordering'],['budget'],['Online payment']],
+  ['gym app','Gym app chahiye, Android aur iPhone dono pe, login hona chahiye, notifications bhi.',['Mobile app','Android','iOS (iPhone)'],['budget'],[]],
+  ['school website','School website chahiye, 8 page, content hum provide karenge, agle mahine tak ready chahiye.',['Website','8 page'],['budget'],[]],
+  ['kirana whatsapp','Kirana shop ke liye website chahiye, WhatsApp pe order aana chahiye, budget 10k fixed hai.',['Website','WhatsApp ordering / contact','₹10,000'],['deadline'],['Mobile app']],
+  ['boutique monthly','Boutique ke liye Instagram page chahiye, har mahine 12 posts, har mahine 6 hazar dunga.',['Instagram page','12 posts','₹6,000 / month'],['deadline'],[]],
+  ['coaching landing','Coaching ke liye landing page chahiye, enquiry form hona chahiye, kal tak chahiye.',['Landing page','Contact form'],['budget'],[]],
+  ['real estate dashboard','Real estate ke liye dashboard chahiye, search feature hona chahiye, admin panel bhi.',['Dashboard','Search','Admin panel'],['budget'],[]],
+  ['wedding video','Wedding video chahiye, 25 December tak ready karna hai, budget 30 hazar.',['Video','25 December','₹30,000'],['quantity'],[]],
+  ['brochure','Brochure chahiye, 4 page ka, content hum bhej denge, budget 8 hazar.',['Brochure','4 page','₹8,000'],['deadline'],[]],
+  ['visiting card','Visiting card chahiye, 500 cards, shop ka naam Gupta Traders, budget 2 hazar.',['Visiting card','500 cards','Gupta Traders'],['deadline'],[]],
+  ['banner vague','Banner chahiye, bada sa, jaldi chahiye, dukaan ke liye hai.',['Banner'],['deadline','budget'],[]],
+  ['pitch deck','Pitch deck presentation chahiye, 12 slides, parso tak chahiye.',['Presentation','12 slides'],['budget'],[]],
+  ['social monthly','Social media posts chahiye, Rs 10,000 per month budget hai, 20 posts har mahine.',['Social media posts','20 posts','₹10,000 / month'],['deadline'],[]],
+  ['ngo donation','NGO ke liye website chahiye, donation lena hai online, gallery bhi honi chahiye.',['Website','Donations','Gallery'],['budget'],[]],
+  ['mechanic landing','Mechanic shop ke liye landing page chahiye, call button hona chahiye, location map dikhana hai.',['Landing page','Call / phone contact','Map display'],['budget'],[]],
+  ['plumber website','Plumber ke liye website chahiye, price list aur gallery honi chahiye, budget 12 hazar tak.',['Website','Price list','Up to ₹12,000'],['deadline'],[]],
+  ['cafe hosting','Cafe website chahiye, menu aur gallery, domain aur hosting humare paas hai, 6 page.',['Website','6 page','Domain','Hosting'],['budget'],[]],
+  ['jewellery store','Jewellery ke liye online store chahiye, online payment hona chahiye, budget 1.5 lakh hai.',['Online store','Online payment','₹1,50,000'],['deadline'],[]],
+  ['tuition app','Tuition app chahiye, user login hona chahiye, notifications aana chahiye, Android pe chalni chahiye.',['Mobile app','User login / accounts','Android'],['budget'],['iOS (iPhone)']],
+  ['hotel booking','Hotel website chahiye, online booking hona chahiye, gallery honi chahiye, 10 page, budget 60 hazar.',['Website','Online booking','10 page','₹60,000'],['deadline'],[]],
+  ['logo concepts','Logo chahiye, 3 concepts, 2 revision rounds, final files PNG aur SVG me chahiye.',['Logo','3 concepts','2 revision rounds','Handover files: PNG, SVG'],['budget'],[]],
+  ['clinic poster','Clinic ke liye poster chahiye, kal tak, budget 3 hazar, aadha advance dunga baaki delivery pe.',['Poster','₹3,000','Half advance'],['quantity'],[]],
+  ['clothing followers','Clothing store ke liye Instagram page chahiye, 5k followers chahiye, jaldi.',['Instagram page'],['budget','deadline'],[]],
+  ['event banner','Event ke liye banner chahiye, 20 January tak, budget 15 hazar, 50% advance and 50% on delivery.',['Banner','₹15,000','50% advance, 50% on delivery'],['quantity'],[]],
+  ['pharmacy delivery','Pharmacy ke liye website chahiye, home delivery hona chahiye, WhatsApp pe order aana chahiye.',['Website','Home delivery','WhatsApp ordering / contact'],['budget'],[]],
+  ['travel content','Travel agency website chahiye, enquiry form hona chahiye, content aapko likhna padega, photos hum bhej denge.',['Website','Contact form','Content split'],['budget'],[]],
+  ['interior portfolio','Interior designer ke liye portfolio chahiye, premium type ka, simple sa, jaldi chahiye.',['Portfolio'],['deadline','budget'],[]],
+  ['food truck qr','Food truck ke liye menu chahiye, QR code bhi banana hai, budget 5 hazar.',['Menu display','QR code','₹5,000'],['deliverable'],[]],
+  ['devanagari','मुझे वेबसाइट चाहिए, बजट 20 हज़ार है, कल तक चाहिए।',['Website','₹20,000'],['quantity'],[]],
+];
+check('golden set has exactly 40 requests', GOLDEN.length === 40);
+GOLDEN.forEach(function (g) {
+  const r = BR.analyse(g[1]);
+  const okConfirmed = g[2].every(function (sub) { return r.confirmed.some(function (x) { return x.label.includes(sub); }); });
+  const okMissing = g[3].every(function (id) { return missingIds(r).includes(id); });
+  const okNot = g[4].every(function (sub) { return !r.confirmed.some(function (x) { return x.label === sub; }); });
+  check('golden: ' + g[0], okConfirmed && okMissing && okNot);
+});
+
+/* Evening judge-QA 2026-12-14: ruled-out platform + conditional budget */
+const noDomain = BR.analyse('Website chahiye lekin hosting nahi chahiye, domain bhi nahi, sirf design');
+check('evening QA: "domain bhi nahi" never confirms Domain', !noDomain.confirmed.some(x => x.label === 'Domain'));
+check('evening QA: ruled-out hosting/domain leaves platform Missing', missingIds(noDomain).includes('platform'));
+const condBudget = BR.analyse('Website 20 hazar me nahi hoga to 25 hazar tak ja sakta hu, deadline fix nahi hai');
+check('evening QA: conditional budget confirms Up to ₹25,000, not ₹20,000',
+  condBudget.confirmed.some(x => x.label === 'Up to ₹25,000') && !condBudget.confirmed.some(x => x.label === '₹20,000'));
+
+/* Day 3 judge-QA 2026-12-15: bina / postposition negation, negated
+   content, share-link hardening, Devanagari digits, client answers */
+console.log('\n[15] Day 3 judge-QA');
+const binaPay = BR.analyse('Bina online payment ke website chahiye, WhatsApp pe order hoga');
+check('day3: "bina online payment" never confirms Online payment',
+  binaPay.confirmed.some(x => x.label === 'Website') &&
+  !binaPay.confirmed.some(x => x.label === 'Online payment'));
+const binaLogin = BR.analyse('Login ke bina website chahiye, menu hona chahiye');
+check('day3: "login ke bina" never confirms User login',
+  !binaLogin.confirmed.some(x => x.label.includes('login')) &&
+  binaLogin.confirmed.some(x => x.label === 'Menu display'));
+const iphoneNahi = BR.analyse('App sirf Android pe chahiye, iPhone pe nahi');
+check('day3: "iPhone pe nahi" never confirms iOS',
+  iphoneNahi.confirmed.some(x => x.label === 'Android') &&
+  !iphoneNahi.confirmed.some(x => x.label === 'iOS (iPhone)'));
+const hostingNahi = BR.analyse('Website chahiye, hosting ke liye nahi bola tha, domain hai');
+check('day3: "hosting ke liye nahi" never confirms Hosting',
+  !hostingNahi.confirmed.some(x => x.label === 'Hosting') &&
+  hostingNahi.confirmed.some(x => x.label === 'Domain'));
+const contentNahi = BR.analyse('Website chahiye, content hum nahi denge, aapko hi likhna hai');
+check('day3: "content hum nahi denge" is freelancer content, not client',
+  !contentNahi.confirmed.some(x => x.label === 'Content provided by the client') &&
+  /Content provided by: Freelancer/.test(contentNahi.briefText));
+const photosNahi = BR.analyse('Photos hum nahi bhej sakte, content bhi aapko banana hai, website chahiye');
+check('day3: negated photos + freelancer content is not a split',
+  !photosNahi.confirmed.some(x => x.label.includes('split')) &&
+  /Content provided by: Freelancer/.test(photosNahi.briefText));
+const contentOnlyNeg = BR.analyse('Website chahiye, content hum nahi denge');
+check('day3: content not-by-client stated honestly, content settled',
+  contentOnlyNeg.confirmed.some(x => x.label === 'Content will not be provided by the client') &&
+  !missingIds(contentOnlyNeg).includes('content'));
+const devaDigits = BR.analyse('वेबसाइट चाहिए, ५ पेज, बजट २० हज़ार');
+check('day3: Devanagari digits extract quantity and budget',
+  devaDigits.confirmed.some(x => x.label.startsWith('5 ')) &&
+  devaDigits.confirmed.some(x => x.label === '₹20,000'));
+const answersNegate = BR.analyse('Website chahiye, online payment chahiye.\nClient answers: online payment nahi chahiye, sirf WhatsApp order');
+check('day3: client answers can rule out an earlier feature (latest wins, flagged)',
+  !answersNegate.confirmed.some(x => x.label === 'Online payment') &&
+  answersNegate.unclear.some(x => x.label.includes('ruled out')));
+check('day3: tampered share link (array state) decodes to null',
+  BR.decodeShare(BR.encodeShare([1, 2])) === null);
+const tampered = BR.decodeShare(BR.encodeShare({ input: 'Website chahiye', checklist: 'oops', questions: [42, 'Budget?'], brief: { budget: 5000, deadline: 'kal tak' } }));
+check('day3: tampered share fields are sanitised, valid parts survive',
+  tampered && tampered.input === 'Website chahiye' && !('checklist' in tampered) &&
+  JSON.stringify(tampered.questions) === JSON.stringify(['Budget?']) &&
+  !('budget' in tampered.brief) && tampered.brief.deadline === 'kal tak');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
